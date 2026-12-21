@@ -24,6 +24,14 @@ learning_hours: 24        # a regra de rede só aprende nas primeiras 24 h
 retention_days: 30
 dedup_secs: 120
 
+# completo: vê quem abre seus segredos (eventos open, os mais caros);
+# leve: só execuções e itens de login; pausado: nada. Dá para trocar em Regras.
+# max_cpu: CPU do eslogger (% de um núcleo) que, por um minuto, faz o modo
+# completo virar leve por uma hora. 0 desliga esse freio.
+sensor:
+  mode: completo
+  max_cpu: 50
+
 # Os valores abaixo são os padrões; apague o que não quiser mudar.
 rules:
   secret_read:

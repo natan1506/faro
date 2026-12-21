@@ -82,7 +82,7 @@ impl Conn {
 }
 
 #[test]
-fn replays_the_incident_end_to_end() {
+fn replays_the_attack_end_to_end() {
     let dir = tempfile::tempdir().unwrap();
     let sock = dir.path().join("vigia.sock");
     let cfg = dir.path().join("config.yaml");

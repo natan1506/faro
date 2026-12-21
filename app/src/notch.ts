@@ -287,6 +287,8 @@ function homeContent(): Node {
   if (connected && s) {
     parts.push(`${Math.round(s.events_per_sec * 60).toLocaleString("pt-BR")} eventos/min`);
     if (s.sensor.state === "down" || s.sensor.state === "restarting") parts.push("sensor parado");
+    if (s.sensor.state === "paused") parts.push("pausado");
+    else if (s.sensor_mode === "leve") parts.push("modo leve");
     if (s.learning_until && ms(s.learning_until) > Date.now()) parts.push("aprendendo a rede");
   } else if (!connected) {
     parts.push("nenhum evento está sendo analisado");

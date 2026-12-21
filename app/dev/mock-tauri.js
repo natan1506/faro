@@ -33,12 +33,12 @@ const dados = {
   ],
   status: {
     version: "0.1.0", started_at: iso(600), sensor: { state: "running" }, events_total: 123456,
-    events_dropped: 0, events_per_sec: 42.4, alerts_open: 2,
+    events_dropped: 0, events_per_sec: 42.4, alerts_open: 2, sensor_mode: "completo", sensor_cpu: 12.4,
   },
   daemon_connected: true,
   get_settings: {
     third_party_dirs: ["/Users/dev/terceiros"], watch_dirs: [],
-    rules: { new_connection: false }, ntfy_enabled: true, ntfy_topic: "vigia-0123456789abcdef0123",
+    rules: { new_connection: false }, ntfy_enabled: true, ntfy_topic: "vigia-0123456789abcdef0123", sensor_mode: "completo",
   },
   get_app_config: {
     sound: { enabled: true, volume: 0.6, high: "/System/Library/Sounds/Sosumi.aiff", medium: "/System/Library/Sounds/Tink.aiff" },
@@ -64,7 +64,15 @@ const comandos = {
   revelar_daemon: () => null,
   servico_desatualizado: () => new URLSearchParams(location.search).get("servico") === "velho",
   get_settings: () => { if (comandosFora) throw "sem daemon"; return dados.get_settings; },
-  save_settings: ({ settings }) => ((dados.get_settings = settings), settings),
+  save_settings: ({ settings }) => {
+    dados.get_settings = settings;
+    // Como o daemon: o modo do sensor vale na hora (pausado para o eslogger).
+    dados.status.sensor = { state: settings.sensor_mode === "pausado" ? "paused" : "running" };
+    dados.status.sensor_mode = settings.sensor_mode;
+    dados.status.sensor_auto = false;
+    if (settings.sensor_mode === "pausado") delete dados.status.sensor_cpu;
+    return settings;
+  },
   get_app_config: () => dados.get_app_config,
   save_app_config: ({ config }) => ((dados.get_app_config = config), config),
   list_system_sounds: () => dados.list_system_sounds,
@@ -82,7 +90,7 @@ const comandos = {
   act: (a) => { console.log("[mock] act", JSON.stringify(a)); return "simulação: nada foi executado"; },
 };
 
-// ?estado=0|3|6|replay|fora (sem parâmetro: 4 de 6) escolhe o cenário do Início.
+// ?estado=0|3|6|replay|fora|leve|pausado escolhe o cenário do Início.
 const estado = new URLSearchParams(location.search).get("estado");
 if (estado === "0") {
   dados.get_settings.third_party_dirs = []; dados.get_settings.ntfy_enabled = false; dados.status.sensor = { state: "down", reason: "sem Acesso Total ao Disco" };
@@ -93,6 +101,11 @@ if (estado === "0") {
   dados.get_app_config.checklist = { reviewed_normal: true };
 } else if (estado === "replay") {
   dados.status.sensor = { state: "replay" };
+} else if (estado === "leve") {
+  Object.assign(dados.status, { sensor_mode: "leve", sensor_auto: true, sensor_cpu: 4.1 });
+} else if (estado === "pausado") {
+  dados.status.sensor = { state: "paused" }; dados.status.sensor_mode = "pausado"; delete dados.status.sensor_cpu;
+  dados.get_settings.sensor_mode = "pausado";
 } else if (estado === "fora") {
   dados.daemon_connected = false;
 }

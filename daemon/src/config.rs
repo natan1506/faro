@@ -89,6 +89,11 @@ pub struct SensorCfg {
     pub events: Vec<String>,
     /// Fila entre o sensor e o motor de regras. Se encher, eventos são descartados (e contados).
     pub queue: usize,
+    /// completo, leve ou pausado (o app muda pelos Ajustes).
+    pub mode: vigia_proto::SensorMode,
+    /// CPU do eslogger (% de um núcleo) que, mantida por um minuto no modo completo,
+    /// faz o Faro trocar sozinho para o leve. 0 desliga o freio.
+    pub max_cpu: f64,
 }
 
 impl Default for SensorCfg {
@@ -97,6 +102,8 @@ impl Default for SensorCfg {
             eslogger: "/usr/bin/eslogger".into(),
             events: vec!["exec".into(), "open".into(), "btm_launch_item_add".into()],
             queue: 20_000,
+            mode: vigia_proto::SensorMode::Completo,
+            max_cpu: 50.0,
         }
     }
 }
@@ -540,6 +547,7 @@ impl Config {
             rules,
             ntfy_enabled: self.notify.ntfy.enabled,
             ntfy_topic: self.notify.ntfy.topic.clone(),
+            sensor_mode: self.sensor.mode,
         }
     }
 
@@ -561,6 +569,7 @@ impl Config {
         }
         self.notify.ntfy.enabled = s.ntfy_enabled;
         self.notify.ntfy.topic = s.ntfy_topic.clone();
+        self.sensor.mode = s.sensor_mode;
     }
 
     /// Confere, grava em `ajustes.yaml` e passa a valer na hora.
@@ -613,6 +622,7 @@ impl Config {
             rules: s.rules.clone(),
             ntfy_enabled: s.ntfy_enabled,
             ntfy_topic: topic,
+            sensor_mode: s.sensor_mode,
         };
         let p = PathBuf::from(&self.paths.settings_file);
         if let Some(dir) = p.parent() {
@@ -791,9 +801,12 @@ allow:
         new.third_party_dirs.push("~/Downloads/".into());
         new.watch_dirs = vec!["~/projetos".into()];
         new.rules.insert("new_connection".into(), false);
+        assert_eq!(s.sensor_mode, vigia_proto::SensorMode::Completo);
+        new.sensor_mode = vigia_proto::SensorMode::Leve;
         c.save_settings(&new, |_| true).unwrap();
         assert!(c.in_third_party("/Users/dev/Downloads/x"));
         assert!(!c.rules.new_connection.enabled);
+        assert_eq!(c.sensor.mode, vigia_proto::SensorMode::Leve);
         assert_eq!(
             c.settings().third_party_dirs,
             vec!["~/repos-terceiros", "~/Downloads"]

@@ -2,7 +2,7 @@
 // só dava para mudar editando o config.yaml com sudo. O app manda para o daemon,
 // que confere, grava em ajustes.yaml e passa a valer na hora (sem reiniciar nada).
 // Cada tela tem rascunho e Salvar próprios e só grava os seus campos.
-import { api, h, ruleLabel, type Settings } from "./api";
+import { api, h, ruleLabel, type SensorMode, type Settings } from "./api";
 
 const RULES: { id: string; hint: string }[] = [
   { id: "secret_read", hint: ".env, ~/.aws, ~/.ssh, cookies e senhas do navegador lidos fora do próprio projeto." },
@@ -214,8 +214,35 @@ export function renderPastas(el: HTMLElement) {
 }
 
 /** Liga e desliga cada regra. */
+const MODOS: { id: SensorMode; titulo: string; hint: string }[] = [
+  { id: "completo", titulo: "Completo", hint: "Vê programas executados, itens de login e quem abre seus segredos (.env, ~/.aws, ~/.ssh). Ler cada abertura de arquivo do Mac custa CPU: se passar do limite por um minuto, o Faro troca para o leve por uma hora e avisa." },
+  { id: "leve", titulo: "Leve", hint: "Só programas executados e itens de login. Quase sem custo, mas não vê a leitura de segredos." },
+  { id: "pausado", titulo: "Pausado", hint: "Não vigia nada até você voltar aqui. O serviço continua instalado." },
+];
+
 export function renderRegras(el: HTMLElement) {
-  mount(el, false, ["rules"], (d, p) => [
+  mount(el, false, ["sensor_mode", "rules"], (d, p) => [
+    section(
+      "Modo do sensor",
+      "Quanto o Faro vigia, e quanto isso pesa no Mac. Vale na hora.",
+      h(
+        "div",
+        { class: "rules", role: "radiogroup", "aria-label": "Modo do sensor" },
+        ...MODOS.map((m) =>
+          h(
+            "label",
+            { class: "rule" },
+            h("input", {
+              type: "radio",
+              name: "sensor-mode",
+              checked: (d.sensor_mode ?? "completo") === m.id,
+              onchange: () => p.update((x) => (x.sensor_mode = m.id)),
+            }),
+            h("span", {}, h("b", {}, m.titulo), h("small", {}, m.hint)),
+          ),
+        ),
+      ),
+    ),
     section(
       "Regras",
       "Desligar uma regra para de gerar alertas dela imediatamente.",

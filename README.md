@@ -183,7 +183,10 @@ As conversas não são salvas em disco.
 Pelo painel, em **Configurar**:
 
 - **Pastas:** as pastas de terceiros (onde você clona código em que não confia, com regras mais rígidas) e as pastas vigiadas para `.env` (o Mac inteiro, por padrão).
-- **Regras:** liga e desliga cada uma.
+- **Regras:** o modo do sensor e cada regra, ligada ou desligada.
+  - **Completo** (padrão): vê programas executados, itens de login e quem abre seus segredos.
+  - **Leve:** só programas executados e itens de login. Quase sem custo, mas não vê a leitura de segredos.
+  - **Pausado:** não vigia nada até você voltar. O serviço continua instalado, e não precisa de senha.
 - **Sons e avisos:** o som dos alertas.
 - **Exceções:** o que está liberado. Para criar uma exceção, use **Permitir sempre** no alerta. Apps assinados usam identificador + time de desenvolvedor; os demais usam o caminho exato.
 
@@ -227,6 +230,7 @@ Cada push no `main` roda os testes e gera o pacote universal (Intel + Apple Sili
 ## Limites conhecidos
 
 - **O `eslogger` não é uma API estável.** O formato pode mudar entre versões do macOS. Valide depois de cada atualização com `./scripts/simular.sh`.
+- **Ver a leitura de segredos custa CPU.** O `eslogger` transforma cada abertura de arquivo do Mac em JSON antes de o Faro descartar quase tudo, e ele não aceita filtro por caminho. Num Mac com muita atividade de disco isso pode ocupar um núcleo inteiro. Por isso o Faro mede a CPU do `eslogger` (aparece na Atividade): se ela passa do limite (`sensor.max_cpu`, 50% de um núcleo) por um minuto, ele troca sozinho para o modo leve por uma hora e avisa. O filtro por caminho só existe no cliente nativo do Endpoint Security.
 - **Detecta depois.** Um malware rápido lê o `.env` antes do alerta. Um cofre de segredos continua sendo a defesa principal.
 - **O daemon vira alvo.** Ele roda como root e com Acesso Total ao Disco; o socket só aceita o seu usuário.
 - **Rede por amostragem.** O `lsof` a cada 5 s pode perder conexões muito curtas. Para cobertura completa, use o [LuLu](https://objective-see.org/products/lulu.html) junto.

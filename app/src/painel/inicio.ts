@@ -247,8 +247,12 @@ function protecoes(): HTMLElement {
   } else {
     const estado = s?.sensor.state;
     const porMin = Math.round((s?.events_per_sec ?? 0) * 60).toLocaleString("pt-BR");
+    const cpu = s?.sensor_cpu != null ? ` · CPU ${Math.round(s.sensor_cpu)}%` : "";
     sensor =
-      estado === "running" ? protecao("Sensor do kernel", "calm", `${porMin} eventos/min`)
+      estado === "paused" ? protecao("Sensor do kernel", "alta", "Pausado. Retome em Regras.")
+      : estado === "running" && s?.sensor_auto ? protecao("Sensor do kernel", "alta", `Modo leve por excesso de CPU: sem leitura de segredos por até 1 h${cpu}`)
+      : estado === "running" && s?.sensor_mode === "leve" ? protecao("Sensor do kernel", "alta", `Modo leve: sem leitura de segredos · ${porMin} eventos/min${cpu}`)
+      : estado === "running" ? protecao("Sensor do kernel", "calm", `${porMin} eventos/min${cpu}`)
       : estado === "replay" ? protecao("Sensor do kernel", "alta", "Simulação (gravação de teste)")
       : estado === "starting" ? protecao("Sensor do kernel", "alta", "Iniciando…")
       : protecao("Sensor do kernel", "critica", "Parado. Falta o Acesso Total ao Disco?");

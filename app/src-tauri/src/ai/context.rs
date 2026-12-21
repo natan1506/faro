@@ -37,6 +37,7 @@ fn sensor(s: &SensorState) -> String {
         SensorState::Restarting { reason } => format!("reiniciando ({})", redact(reason)),
         SensorState::Replay => "simulação (replay de teste)".into(),
         SensorState::Down { reason } => format!("fora do ar ({})", redact(reason)),
+        SensorState::Paused => "pausado pelo usuário".into(),
     }
 }
 

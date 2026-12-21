@@ -83,3 +83,10 @@ test("com o celular desligado, o passo some e sobram 4", () => {
   const s = steps({ connected: true, status: status("running"), settings: settings({ ntfy_enabled: true }), config: config(), celular: false });
   assert.deepEqual(s.map((x) => x.id), ["daemon", "fda", "terceiros", "normal"]);
 });
+
+test("pausado: o destaque diz que nada é vigiado e o acesso ao disco conta como dado", () => {
+  const h = headline({ connected: true, status: status("paused"), alerts: [] });
+  assert.equal(h.title, "O Faro está pausado");
+  const s = steps({ connected: true, status: status("paused"), settings: settings(), config: config() });
+  assert.equal(s.find((x) => x.id === "fda")?.done, true);
+});

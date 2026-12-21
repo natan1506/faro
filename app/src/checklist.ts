@@ -18,7 +18,7 @@ export function steps(i: { connected: boolean; status: Status | null; settings: 
   const comCelular = i.celular ?? CELULAR;
   const todos: Step[] = [
     { id: "daemon", title: "Instalar o Faro", done: c, action: "Como instalar" },
-    { id: "fda", title: "Dar Acesso Total ao Disco", done: c && i.status?.sensor.state === "running", action: "Abrir Ajustes do macOS" },
+    { id: "fda", title: "Dar Acesso Total ao Disco", done: c && (i.status?.sensor.state === "running" || i.status?.sensor.state === "paused"), action: "Abrir Ajustes do macOS" },
     { id: "terceiros", title: "Marcar a pasta de repositórios de terceiros", done: c && (i.settings?.third_party_dirs.length ?? 0) > 0, action: "Escolher pasta" },
     { id: "celular", title: "Receber alertas no celular", done: c && i.settings?.ntfy_enabled === true, action: "Configurar" },
     { id: "normal", title: "Revisar o que é normal no seu dia", done: i.config.checklist.reviewed_normal, action: "Começar" },
@@ -49,6 +49,9 @@ export function headline(
       line: "Nenhum evento está sendo analisado. Verifique com: sudo launchctl print system/dev.natan.vigia",
       button: null,
     };
+  }
+  if (i.status?.sensor.state === "paused") {
+    return { title: "O Faro está pausado", line: "Nada está sendo vigiado. Para voltar, escolha outro modo do sensor em Regras.", button: null };
   }
   if (i.status?.sensor.state === "replay") {
     return { title: "Simulação", line: "Os alertas abaixo são de uma gravação de teste; nada disso aconteceu no seu Mac.", button: "Ver alertas" };

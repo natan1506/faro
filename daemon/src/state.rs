@@ -7,7 +7,8 @@ use std::sync::{Arc, Mutex, RwLock};
 use tokio::sync::broadcast;
 use tracing::{info, warn};
 use vigia_proto::{
-    ActionKind, Alert, AlertStatus, ExecEntry, Report, SensorState, ServerMsg, Severity, Status,
+    ActionKind, Alert, AlertStatus, ExecEntry, Report, SensorMode, SensorState, ServerMsg,
+    Severity, Status,
 };
 
 use crate::config::Config;
@@ -28,6 +29,14 @@ pub struct Shared {
     pub timeline: Timeline,
     /// Modo replay: alertas marcados como simulação e botões sem efeito no sistema.
     pub simulated: AtomicBool,
+    /// Acorda o sensor para reiniciar o eslogger com o modo novo.
+    pub sensor_wake: tokio::sync::Notify,
+    /// pid do eslogger em execução, para medir a CPU dele.
+    pub eslogger_pid: Mutex<Option<u32>>,
+    /// CPU do eslogger (% de um núcleo) na última medição.
+    pub sensor_cpu: Mutex<Option<f64>>,
+    /// Até quando o modo completo fica trocado pelo leve, por excesso de CPU.
+    pub auto_leve_until: Mutex<Option<std::time::Instant>>,
 }
 
 impl Shared {
@@ -45,7 +54,26 @@ impl Shared {
             learning_until: Mutex::new(None),
             timeline: Arc::new(Mutex::new(VecDeque::new())),
             simulated: AtomicBool::new(false),
+            sensor_wake: tokio::sync::Notify::new(),
+            eslogger_pid: Mutex::new(None),
+            sensor_cpu: Mutex::new(None),
+            auto_leve_until: Mutex::new(None),
         })
+    }
+
+    /// O modo em uso agora e se ele foi trocado sozinho (completo virou leve pelo
+    /// freio de CPU, até `auto_leve_until`).
+    pub fn effective_mode(&self) -> (SensorMode, bool) {
+        let escolhido = self.cfg.read().unwrap().sensor.mode;
+        let freado = self
+            .auto_leve_until
+            .lock()
+            .unwrap()
+            .is_some_and(|t| std::time::Instant::now() < t);
+        match escolhido {
+            SensorMode::Completo if freado => (SensorMode::Leve, true),
+            m => (m, false),
+        }
     }
 
     pub fn status(&self) -> Status {
@@ -58,6 +86,9 @@ impl Shared {
             events_per_sec: *self.eps.lock().unwrap(),
             alerts_open: self.store.lock().unwrap().open_count().unwrap_or(0),
             learning_until: self.learning_until.lock().unwrap().clone(),
+            sensor_mode: self.effective_mode().0,
+            sensor_auto: self.effective_mode().1,
+            sensor_cpu: *self.sensor_cpu.lock().unwrap(),
         }
     }
 
@@ -245,6 +276,7 @@ impl Shared {
 
     pub async fn save_settings(self: &Arc<Self>, s: vigia_proto::Settings) -> ServerMsg {
         let me = self.clone();
+        let antes = self.cfg.read().unwrap().sensor.mode;
         let res = tokio::task::spawn_blocking(move || {
             let mut cfg = me.cfg.write().unwrap();
             let r = cfg.save_settings(&s, |p| std::path::Path::new(p).is_dir());
@@ -254,6 +286,12 @@ impl Shared {
         match res {
             Ok((Ok(()), settings)) => {
                 info!("ajustes salvos pelo app");
+                if settings.sensor_mode != antes {
+                    info!("modo do sensor: {:?}", settings.sensor_mode);
+                    // Escolher de novo desfaz o freio automático.
+                    *self.auto_leve_until.lock().unwrap() = None;
+                    self.sensor_wake.notify_one();
+                }
                 ServerMsg::SettingsSaved {
                     ok: true,
                     message: "ajustes salvos".into(),

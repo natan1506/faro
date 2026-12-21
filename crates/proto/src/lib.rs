@@ -128,6 +128,23 @@ pub enum SensorState {
     Restarting { reason: String },
     Replay,
     Down { reason: String },
+    /// Pausado pelo usuário (modo do sensor "pausado"): nada é vigiado.
+    Paused,
+}
+
+/// Quanto o sensor vigia. O `open` (abertura de arquivos) é o que vê a leitura de
+/// segredos, e também o que mais custa: o eslogger transforma cada abertura de
+/// arquivo do Mac em JSON antes de o Faro descartar quase tudo.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum SensorMode {
+    /// exec + open + itens de login: vê tudo, inclusive leitura de segredos.
+    #[default]
+    Completo,
+    /// exec + itens de login: sem leitura de segredos, quase sem custo.
+    Leve,
+    /// Nada: o eslogger e as varreduras param.
+    Pausado,
 }
 
 /// O que o app pode mudar pela tela de Ajustes. O daemon grava em `ajustes.yaml`,
@@ -142,6 +159,8 @@ pub struct Settings {
     pub rules: std::collections::BTreeMap<String, bool>,
     pub ntfy_enabled: bool,
     pub ntfy_topic: String,
+    #[serde(default)]
+    pub sensor_mode: SensorMode,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -155,6 +174,15 @@ pub struct Status {
     pub alerts_open: u32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub learning_until: Option<String>,
+    /// O modo em uso agora (pode ser "leve" mesmo com "completo" escolhido; ver `sensor_auto`).
+    #[serde(default)]
+    pub sensor_mode: SensorMode,
+    /// O Faro trocou para o modo leve sozinho porque o eslogger passou do limite de CPU.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub sensor_auto: bool,
+    /// CPU do eslogger, em % de um núcleo, na última medição.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sensor_cpu: Option<f64>,
 }
 
 /// Um processo iniciado, para a aba "Processos recentes" do painel.

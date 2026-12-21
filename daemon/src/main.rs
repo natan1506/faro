@@ -388,6 +388,7 @@ async fn run(
         }
         None => {
             tokio::spawn(sensor::run_eslogger(shared.clone(), line_tx));
+            tokio::spawn(sensor::cpu_guard(shared.clone()));
         }
     }
 
@@ -448,7 +449,9 @@ async fn net_loop(shared: Arc<Shared>) {
     loop {
         tick.tick().await;
         // Lido a cada volta: a regra pode ser ligada ou desligada pelos Ajustes.
-        if !shared.cfg.read().unwrap().rules.new_connection.enabled {
+        if !shared.cfg.read().unwrap().rules.new_connection.enabled
+            || shared.effective_mode().0 == vigia_proto::SensorMode::Pausado
+        {
             continue;
         }
         let me = shared.clone();
@@ -501,7 +504,9 @@ async fn tcc_loop(shared: Arc<Shared>) {
     let mut tick = tokio::time::interval(Duration::from_secs(every));
     loop {
         tick.tick().await;
-        if !shared.cfg.read().unwrap().rules.tcc_change.enabled {
+        if !shared.cfg.read().unwrap().rules.tcc_change.enabled
+            || shared.effective_mode().0 == vigia_proto::SensorMode::Pausado
+        {
             continue;
         }
         let me = shared.clone();

@@ -59,6 +59,9 @@ function renderState() {
   } else if (s?.sensor.state === "down" || s?.sensor.state === "restarting") {
     cls += " critica";
     label = "Sensor parado";
+  } else if (s?.sensor.state === "paused") {
+    cls += " alta";
+    label = "Pausado";
   } else if (s?.sensor.state === "running" || s?.sensor.state === "replay") {
     cls += " calm";
     label = s.sensor.state === "replay" ? "Simulação (replay de teste)" : "Vigiando";
@@ -73,6 +76,12 @@ function renderState() {
       h("span", {}, `${Math.round(s.events_per_sec * 60).toLocaleString("pt-BR")} eventos/min`),
       h("span", {}, s.alerts_open === 1 ? "1 alerta aberto" : `${s.alerts_open} alertas abertos`),
     );
+    if (s.sensor_cpu != null) {
+      metrics.append(h("span", { title: "CPU do eslogger, o sensor do macOS que o Faro lê (100% = um núcleo inteiro)." }, `CPU do sensor ${Math.round(s.sensor_cpu)}%`));
+    }
+    if (s.sensor_mode === "leve") {
+      metrics.append(h("span", { title: "Sem a abertura de arquivos: a leitura de segredos não é vista. Mude em Regras." }, s.sensor_auto ? "Modo leve (CPU alta)" : "Modo leve"));
+    }
     if (s.events_dropped > 0) {
       metrics.append(h("span", { title: "O motor de regras não deu conta do volume e descartou eventos." }, `${s.events_dropped.toLocaleString("pt-BR")} descartados`));
     }

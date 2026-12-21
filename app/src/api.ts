@@ -51,7 +51,11 @@ export type SensorState =
   | { state: "running" }
   | { state: "replay" }
   | { state: "restarting"; reason: string }
-  | { state: "down"; reason: string };
+  | { state: "down"; reason: string }
+  | { state: "paused" };
+
+/** completo: vê tudo (inclui leitura de segredos); leve: sem abertura de arquivos; pausado: nada. */
+export type SensorMode = "completo" | "leve" | "pausado";
 
 /** Exceção em vigor no daemon (só leitura). */
 export interface AllowView {
@@ -70,6 +74,7 @@ export interface Settings {
   rules: Record<string, boolean>;
   ntfy_enabled: boolean;
   ntfy_topic: string;
+  sensor_mode: SensorMode;
 }
 
 export interface Status {
@@ -81,6 +86,11 @@ export interface Status {
   events_per_sec: number;
   alerts_open: number;
   learning_until?: string;
+  /** O modo em uso agora (o freio de CPU pode trocar completo por leve: `sensor_auto`). */
+  sensor_mode?: SensorMode;
+  sensor_auto?: boolean;
+  /** CPU do eslogger, em % de um núcleo. */
+  sensor_cpu?: number;
 }
 
 export interface AppConfig {
